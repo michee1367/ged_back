@@ -11,6 +11,7 @@ import com.mich.ged.domain.interfaces.in.GererUtilisateursUseCase;
 import com.mich.ged.domain.interfaces.out.ServiceRepositoryPort;
 import com.mich.ged.domain.interfaces.out.UtilisateurRepositoryPort;
 import com.mich.ged.domain.models.ServiceModel;
+import com.mich.ged.domain.models.TypeRole;
 import com.mich.ged.domain.models.UtilisateurBrefModel;
 import com.mich.ged.domain.models.UtilisateurModel;
 
@@ -36,6 +37,7 @@ public class GererUtilisateurImp implements GererUtilisateursUseCase {
         }
 
         String hashPwd = passwordEncoder.encode(command.motDePasse());
+        boolean actif = command.actif() == null ? true : command.actif();
         UtilisateurModel model = new UtilisateurModel(
             null,
             command.nom(),
@@ -45,7 +47,7 @@ public class GererUtilisateurImp implements GererUtilisateursUseCase {
             command.email(),
             hashPwd,
             command.roles(),
-            true,
+            actif,
             service
         );
 
@@ -121,6 +123,39 @@ public class GererUtilisateurImp implements GererUtilisateursUseCase {
     @Override
     public List<UtilisateurBrefModel> listerAnnuaire() {
         return utilisateurRepo.findTousActifsIdEtNomComplet();
+    }
+
+    @Override
+    public List<UtilisateurBrefModel> listerVisiteursActifs() {
+        return utilisateurRepo.findActifsParRole(TypeRole.VISIT);
+    }
+
+    @Override
+    public UtilisateurModel monProfil(String nomUtilisateur) {
+        return utilisateurRepo.findByUsername(nomUtilisateur).orElseThrow(
+            () -> new EntityNotFoundException("Utilisateur introuvable")
+        );
+    }
+
+    @Override
+    public UtilisateurModel modifierMonProfil(String nomUtilisateur, ModifierProfilCommand command) {
+        UtilisateurModel existant = monProfil(nomUtilisateur);
+        String hashPwd = (command.motDePasse() != null && !command.motDePasse().isBlank())
+            ? passwordEncoder.encode(command.motDePasse())
+            : existant.motDePasse();
+        UtilisateurModel model = new UtilisateurModel(
+            existant.idUtilisateur(),
+            command.nom(),
+            command.postNom(),
+            command.prenom(),
+            command.phoneNumber(),
+            command.email(),
+            hashPwd,
+            existant.roles(),
+            existant.actif(),
+            existant.service()
+        );
+        return utilisateurRepo.save(model);
     }
 
 }

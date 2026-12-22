@@ -2,6 +2,7 @@ package com.mich.ged.domain.interfaces.in;
 
 import com.mich.ged.domain.dto.PagedResult;
 import com.mich.ged.domain.models.ServiceModel;
+import com.mich.ged.domain.models.TypeService;
 
 public interface GererServiceUseCase {
     PagedResult<ServiceModel> lister(int page, int perPage);
@@ -13,7 +14,9 @@ public interface GererServiceUseCase {
     public record CreerServiceCommand(
         Long idService,
         String nom,
-        String code
+        String code,
+        TypeService typeService,
+        Long idParent
     ) {
 
     }

@@ -1,6 +1,7 @@
 package com.mich.ged.adapters.in;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mich.ged.domain.dto.PagedResult;
 import com.mich.ged.domain.interfaces.in.GererServiceUseCase;
 import com.mich.ged.domain.models.ServiceModel;
+import com.mich.ged.domain.models.TypeService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,6 +46,7 @@ public class ServiceController {
     }
 
     @PostMapping()
+    @PreAuthorize("hasAuthority('PERM_SERVICE_GERER')")
     @Operation (summary="Crée un service")
     public ResponseEntity<ServiceModel> enregistrer(
         @RequestBody CreerServiceDto data
@@ -51,13 +54,16 @@ public class ServiceController {
         var service = this.serviceUseCase.enregistrer(new GererServiceUseCase.CreerServiceCommand(
             null,
             data.nom(),
-            data.code()
+            data.code(),
+            data.typeService(),
+            data.idParent()
         ));
 
         return ResponseEntity.status(201).body(service);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('PERM_SERVICE_GERER')")
     @Operation (summary="Modifie un service")
     public ResponseEntity<ServiceModel> modifier(
         @PathVariable(name="id") Long idService,
@@ -66,7 +72,9 @@ public class ServiceController {
         var service = this.serviceUseCase.modifier(idService, new GererServiceUseCase.CreerServiceCommand(
             idService,
             data.nom(),
-            data.code()
+            data.code(),
+            data.typeService(),
+            data.idParent()
         ));
 
         return ResponseEntity.ok(service);
@@ -74,7 +82,9 @@ public class ServiceController {
 
     record CreerServiceDto(
         String nom,
-        String code
+        String code,
+        TypeService typeService,
+        Long idParent
     ) {
 
     }

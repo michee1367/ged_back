@@ -3,6 +3,7 @@ package com.mich.ged.application;
 import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mich.ged.domain.interfaces.in.TransmettreDossierUseCase;
 import com.mich.ged.domain.interfaces.in.TransmettreDossierUseCase.TransmettreDossierCommand;
@@ -40,7 +41,7 @@ public class TransmettreDossierService implements TransmettreDossierUseCase {
     }
 
     @Override
-    //@Transactional
+    @Transactional
     public DossierModel transmettre(TransmettreDossierCommand command) {
         UtilisateurModel agent = utilisateurRepo.findByUsername(
             command.nomUtilisateur()

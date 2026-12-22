@@ -1,6 +1,7 @@
 package com.mich.ged.adapters.in;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +27,7 @@ public class DashboardController {
 
     @Operation(summary="fourni les indicateurs du tableau de bord")
     @GetMapping("/kpis")
+    @PreAuthorize("hasAuthority('PERM_DASHBOARD_LIRE')")
     public ResponseEntity<KpisDashboard> kpis(
         @AuthenticationPrincipal UserDetails userDetails
     ) {

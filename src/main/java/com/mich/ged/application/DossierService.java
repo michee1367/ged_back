@@ -122,7 +122,16 @@ public class DossierService implements EnregistrerDossierUseCase, DossierUseCase
             cheminDoc,
             LocalDateTime.now(),
             null,
-            dossier
+            dossier,
+            null,
+            null,
+            null,
+            com.mich.ged.domain.models.OrigineDocument.DOSSIER,
+            com.mich.ged.domain.models.StatutDocumentaire.A_CLASSER,
+            com.mich.ged.domain.models.Confidentialite.INTERNE,
+            null,
+            null,
+            null, null, null, null, null
         );
 
         DocumentModel documentSauve = documentRepo.save(document);
@@ -267,12 +276,12 @@ public class DossierService implements EnregistrerDossierUseCase, DossierUseCase
 
         DossierModel newDossier = new DossierModel(
             idDossier, 
-            data.numeroDossier(), // numeroDossier, objet, priorite, statutActuel
-            data.objet(), 
+            data.numeroDossier() != null ? data.numeroDossier() : dossier.numeroDossier(),
+            data.objet() != null ? data.objet() : dossier.objet(),
             dossier.dateReception(), 
-            dossier.echeance(), 
-            data.priorite(), 
-            data.statutActuel(), 
+            data.echeance() != null ? data.echeance() : dossier.echeance(), 
+            data.priorite() != null ? data.priorite() : dossier.priorite(), 
+            data.statutActuel() != null ? data.statutActuel() : dossier.statutActuel(), 
             dossier.agentResponsable(), 
             dossier.serviceActuel(), 
             dossier.documents(), 

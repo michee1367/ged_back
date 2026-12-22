@@ -24,6 +24,14 @@ public interface GererUtilisateursUseCase {
     List<UtilisateurBrefModel> listerAnnuaire();
 
     /**
+     * Comptes visiteurs actifs pouvant être associés à un courrier entrant.
+     */
+    List<UtilisateurBrefModel> listerVisiteursActifs();
+
+    UtilisateurModel monProfil(String nomUtilisateur);
+    UtilisateurModel modifierMonProfil(String nomUtilisateur, ModifierProfilCommand command);
+
+    /**
      * CreerUtilisateurCommand
      */
     public record CreerUtilisateurCommand(
@@ -35,8 +43,8 @@ public interface GererUtilisateursUseCase {
         String email,
         String motDePasse,
         Set<TypeRole> roles,
-        Long idService
-        
+        Long idService,
+        Boolean actif
     ) {
         
     }
@@ -56,6 +64,16 @@ public interface GererUtilisateursUseCase {
         Long idService
     ) {
         
+    }
+
+    public record ModifierProfilCommand(
+        String nom,
+        String postNom,
+        String prenom,
+        String phoneNumber,
+        String email,
+        String motDePasse
+    ) {
     }
     
 }

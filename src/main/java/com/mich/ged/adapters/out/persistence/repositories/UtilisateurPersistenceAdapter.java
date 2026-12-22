@@ -15,6 +15,7 @@ import com.mich.ged.adapters.out.persistence.entities.UtilisateurEntity;
 import com.mich.ged.adapters.out.persistence.mappers.GenericMapper;
 import com.mich.ged.domain.dto.PagedResult;
 import com.mich.ged.domain.interfaces.out.UtilisateurRepositoryPort;
+import com.mich.ged.domain.models.TypeRole;
 import com.mich.ged.domain.models.UtilisateurBrefModel;
 import com.mich.ged.domain.models.UtilisateurModel;
 
@@ -129,10 +130,22 @@ public class UtilisateurPersistenceAdapter implements UtilisateurRepositoryPort 
     @Transactional(readOnly = true)
     public List<UtilisateurBrefModel> findTousActifsIdEtNomComplet() {
         return springDataRepository.findTousActifsIdEtNom().stream()
-                .map(projection -> new UtilisateurBrefModel(
-                        projection.getIdUtilisateur(),
-                        assemblageNomComplet(projection.getNom(), projection.getPostNom(), projection.getPrenom())))
+                .map(this::versBref)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UtilisateurBrefModel> findActifsParRole(TypeRole role) {
+        return springDataRepository.findActifsParRole(role).stream()
+                .map(this::versBref)
+                .toList();
+    }
+
+    private UtilisateurBrefModel versBref(UtilisateurProjectionIdNom projection) {
+        return new UtilisateurBrefModel(
+                projection.getIdUtilisateur(),
+                assemblageNomComplet(projection.getNom(), projection.getPostNom(), projection.getPrenom()));
     }
 
     private String assemblageNomComplet(String nom, String postNom, String prenom) {

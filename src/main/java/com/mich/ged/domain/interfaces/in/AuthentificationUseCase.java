@@ -1,7 +1,11 @@
 package com.mich.ged.domain.interfaces.in;
 
+import com.mich.ged.domain.models.UtilisateurModel;
+
 public interface AuthentificationUseCase {
     ConnexionReponse seConnecter(ConnexionCommand command);
+
+    UtilisateurModel profil(String username);
 
     /**
      * ConnexionCommand

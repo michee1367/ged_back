@@ -1,7 +1,10 @@
 package com.mich.ged.domain.interfaces.in;
 
+import java.time.LocalDate;
+
 import org.springframework.core.io.Resource;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.mich.ged.domain.dto.PagedResult;
 import com.mich.ged.domain.models.CommentaireModel;
 import com.mich.ged.domain.models.DocumentModel;
@@ -47,7 +50,8 @@ public interface DossierUseCase {
         String numeroDossier, 
         String objet, 
         Priorite priorite, 
-        StatutDossier statutActuel
+        @JsonAlias("status") StatutDossier statutActuel,
+        LocalDate echeance
     ) {
 
     }

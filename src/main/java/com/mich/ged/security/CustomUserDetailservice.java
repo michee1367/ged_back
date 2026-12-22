@@ -1,7 +1,7 @@
 package com.mich.ged.security;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import com.mich.ged.application.RolePermissionService;
 import com.mich.ged.domain.interfaces.out.UtilisateurRepositoryPort;
 import com.mich.ged.domain.models.TypeRole;
 import com.mich.ged.domain.models.UtilisateurModel;
@@ -18,12 +19,14 @@ import com.mich.ged.domain.models.UtilisateurModel;
 public class CustomUserDetailservice implements UserDetailsService {
 
     private final UtilisateurRepositoryPort utilisateurRepository;
-    //private GenericMapper mapper;
+    private final RolePermissionService rolePermissionService;
 
     public CustomUserDetailservice(
-        UtilisateurRepositoryPort utilisateurRepository
+        UtilisateurRepositoryPort utilisateurRepository,
+        RolePermissionService rolePermissionService
     ) {
         this.utilisateurRepository = utilisateurRepository;
+        this.rolePermissionService = rolePermissionService;
     }
 
     @Override
@@ -31,21 +34,29 @@ public class CustomUserDetailservice implements UserDetailsService {
         UtilisateurModel user = utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non trouvé: " + username));
         
-        Collection<SimpleGrantedAuthority> authorities;
+        Collection<SimpleGrantedAuthority> authorities = new ArrayList<>();
 
         if (user.roles() == null) {
-            authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
+            authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
         } else {
-            authorities = user.roles().stream()
+            user.roles().stream()
                     .map((TypeRole role) -> new SimpleGrantedAuthority("ROLE_" + role.name()))
-                    .toList();
+                    .forEach(authorities::add);
+
+            rolePermissionService.autorites(user.roles()).stream()
+                    .map(SimpleGrantedAuthority::new)
+                    .forEach(authorities::add);
         }
-        
+
+        boolean actif = user.actif() == null || user.actif();
+
         return new User(
                 user.phoneNumber(),
-                user.motDePasse(), // Hash BCrypt récupéré depuis la base
-                //List.of(new SimpleGrantedAuthority(user.getRole()))
-                //List.of(new SimpleGrantedAuthority("User_ROLE") )
+                user.motDePasse(),
+                actif,
+                true,
+                true,
+                true,
                 authorities
         );
         

@@ -3,6 +3,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.mich.ged.domain.dto.PagedResult;
+import com.mich.ged.domain.models.TypeRole;
 import com.mich.ged.domain.models.UtilisateurBrefModel;
 import com.mich.ged.domain.models.UtilisateurModel;
 
@@ -20,5 +21,7 @@ public interface UtilisateurRepositoryPort {
     long countByAttachedUser(UtilisateurModel utilisateurModel);
 
     List<UtilisateurBrefModel> findTousActifsIdEtNomComplet();
+
+    List<UtilisateurBrefModel> findActifsParRole(TypeRole role);
 
 }

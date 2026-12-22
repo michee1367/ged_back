@@ -1,5 +1,6 @@
 package com.mich.ged.adapters.out.persistence.repositories;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -53,6 +54,14 @@ public class ServicePersistenceAdapter implements ServiceRepositoryPort {
     public Optional<ServiceModel> findById(Long idService) {
         return springDataRepository.findById(idService)
                 .map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ServiceModel> tous() {
+        return springDataRepository.findAll().stream()
+            .map(mapper::toDomain)
+            .toList();
     }
 
     @Override

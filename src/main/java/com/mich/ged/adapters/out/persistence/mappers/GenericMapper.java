@@ -6,7 +6,10 @@ import java.util.function.Function;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
+import com.mich.ged.adapters.out.persistence.entities.ClassificationNodeEntity;
 import com.mich.ged.adapters.out.persistence.entities.CommentaireEntity;
+import com.mich.ged.adapters.out.persistence.entities.DocumentAuditEntity;
+import com.mich.ged.adapters.out.persistence.entities.CourrierEntity;
 import com.mich.ged.adapters.out.persistence.entities.DocumentEntity;
 import com.mich.ged.adapters.out.persistence.entities.DossierEntity;
 import com.mich.ged.adapters.out.persistence.entities.HistoriqueTransmissionEntity;
@@ -15,7 +18,9 @@ import com.mich.ged.adapters.out.persistence.entities.ReponseEntity;
 import com.mich.ged.adapters.out.persistence.entities.ServiceEntity;
 import com.mich.ged.adapters.out.persistence.entities.UtilisateurEntity;
 import com.mich.ged.domain.dto.PagedResult;
+import com.mich.ged.domain.models.ClassificationNodeModel;
 import com.mich.ged.domain.models.CommentaireModel;
+import com.mich.ged.domain.models.DocumentAuditModel;
 import com.mich.ged.domain.models.DocumentModel;
 import com.mich.ged.domain.models.DossierModel;
 import com.mich.ged.domain.models.HistoriqueTransmissionModel;
@@ -38,8 +43,21 @@ public class GenericMapper {
             entity.getTitre(),
             entity.getCheminFichier(),
             entity.getDateAjout(),
-            null,
-            toDomain(entity.getDossier())
+            entity.getContentType(),
+            toDomain(entity.getDossier()),
+            entity.getCourrier() != null ? entity.getCourrier().getIdCourrier() : null,
+            entity.getTypeDocument(),
+            toDomain(entity.getClassificationNode()),
+            entity.getOrigine(),
+            entity.getStatutDocumentaire(),
+            entity.getConfidentialite(),
+            toDomain(entity.getAuteur()),
+            toDomain(entity.getServiceProprietaire()),
+            entity.getDescription(),
+            entity.getMotsCles(),
+            entity.getHashSha256(),
+            entity.getDateVersement(),
+            entity.getDateArchivage()
         );
         return domain;
     }
@@ -53,7 +71,94 @@ public class GenericMapper {
         entity.setCheminFichier(domain.cheminStockage());
         entity.setDateAjout(domain.dateAjout());
         entity.setDossier(toEntity(domain.dossier()));
+        if (domain.idCourrier() != null) {
+            CourrierEntity courrier = new CourrierEntity();
+            courrier.setIdCourrier(domain.idCourrier());
+            entity.setCourrier(courrier);
+        }
+        entity.setTypeDocument(domain.typeDocument());
+        entity.setClassificationNode(toEntity(domain.classification()));
+        entity.setOrigine(domain.origine() != null ? domain.origine() : com.mich.ged.domain.models.OrigineDocument.INTERNE);
+        entity.setStatutDocumentaire(domain.statutDocumentaire() != null ? domain.statutDocumentaire() : com.mich.ged.domain.models.StatutDocumentaire.A_CLASSER);
+        entity.setConfidentialite(domain.confidentialite() != null ? domain.confidentialite() : com.mich.ged.domain.models.Confidentialite.INTERNE);
+        entity.setAuteur(toEntity(domain.auteur()));
+        entity.setServiceProprietaire(toEntity(domain.serviceProprietaire()));
+        entity.setDescription(domain.description());
+        entity.setMotsCles(domain.motsCles());
+        entity.setHashSha256(domain.hashSha256());
+        entity.setDateVersement(domain.dateVersement());
+        entity.setDateArchivage(domain.dateArchivage());
         //entity.setTaille(domain.getTaille());
+        return entity;
+    }
+
+    // ==========================================
+    // CLASSIFICATION
+    // ==========================================
+    public ClassificationNodeModel toDomain(ClassificationNodeEntity entity) {
+        if (entity == null) return null;
+        return new ClassificationNodeModel(
+            entity.getId(),
+            entity.getParent() != null ? entity.getParent().getId() : null,
+            entity.getCode(),
+            entity.getLibelle(),
+            entity.getType(),
+            entity.getService() != null ? entity.getService().getIdService() : null,
+            entity.getOrdre(),
+            entity.getActif()
+        );
+    }
+
+    public ClassificationNodeEntity toEntity(ClassificationNodeModel domain) {
+        if (domain == null) return null;
+        ClassificationNodeEntity entity = new ClassificationNodeEntity();
+        entity.setId(domain.id());
+        if (domain.idParent() != null) {
+            ClassificationNodeEntity parent = new ClassificationNodeEntity();
+            parent.setId(domain.idParent());
+            entity.setParent(parent);
+        }
+        entity.setCode(domain.code());
+        entity.setLibelle(domain.libelle());
+        entity.setType(domain.type());
+        if (domain.idService() != null) {
+            ServiceEntity service = new ServiceEntity();
+            service.setIdService(domain.idService());
+            entity.setService(service);
+        }
+        entity.setOrdre(domain.ordre() != null ? domain.ordre() : 0);
+        entity.setActif(domain.actif() != null ? domain.actif() : true);
+        return entity;
+    }
+
+    // ==========================================
+    // DOCUMENT AUDIT
+    // ==========================================
+    public DocumentAuditModel toDomain(DocumentAuditEntity entity) {
+        if (entity == null) return null;
+        return new DocumentAuditModel(
+            entity.getId(),
+            entity.getDocument() != null ? entity.getDocument().getId() : null,
+            toDomain(entity.getActeur()),
+            entity.getAction(),
+            entity.getDetail(),
+            entity.getDateAction()
+        );
+    }
+
+    public DocumentAuditEntity toEntity(DocumentAuditModel domain) {
+        if (domain == null) return null;
+        DocumentAuditEntity entity = new DocumentAuditEntity();
+        entity.setId(domain.id());
+        if (domain.idDocument() != null) {
+            DocumentEntity document = new DocumentEntity();
+            document.setId(domain.idDocument());
+            entity.setDocument(document);
+        }
+        entity.setActeur(toEntity(domain.acteur()));
+        entity.setAction(domain.action());
+        entity.setDetail(domain.detail());
+        entity.setDateAction(domain.dateAction());
         return entity;
     }
 
@@ -66,7 +171,9 @@ public class GenericMapper {
         ServiceModel domain = new ServiceModel(
             entity.getIdService(),
             entity.getNom(),
-            entity.getCode()
+            entity.getCode(),
+            entity.getTypeService(),
+            entity.getParent() != null ? entity.getParent().getIdService() : null
         );
         return domain;
     }
@@ -78,6 +185,8 @@ public class GenericMapper {
         entity.setIdService(domain.idService());
         entity.setNom(domain.nom());
         entity.setCode(domain.code());
+        entity.setTypeService(domain.typeService() != null ? domain.typeService() : com.mich.ged.domain.models.TypeService.SERVICE);
+        entity.setParent(parentStub(domain.idParent()));
 
         return entity;
     }
@@ -91,8 +200,19 @@ public class GenericMapper {
         entity.setIdService(domain.idService());
         entity.setNom(domain.nom());
         entity.setCode(domain.code());
+        entity.setTypeService(domain.typeService() != null ? domain.typeService() : com.mich.ged.domain.models.TypeService.SERVICE);
+        entity.setParent(parentStub(domain.idParent()));
 
         return entity;
+    }
+
+    private ServiceEntity parentStub(Long idParent) {
+        if (idParent == null) {
+            return null;
+        }
+        ServiceEntity parent = new ServiceEntity();
+        parent.setIdService(idParent);
+        return parent;
     }
 
     // ==========================================

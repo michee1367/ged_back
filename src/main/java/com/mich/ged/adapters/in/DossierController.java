@@ -10,11 +10,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -60,6 +62,7 @@ public class DossierController {
     }
 
     @PostMapping
+    @PreAuthorize("!hasRole('ADMINISTRATEUR')")
     @Operation(summary="Enregistre un dossier")
     public ResponseEntity<ReponseDossier> enregistrer(
         @RequestBody EnregistrerDossierCommand command,
@@ -81,6 +84,7 @@ public class DossierController {
      * Attache un fichier unique à un dossier
      */
     @PostMapping(path="/{dossier_id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("!hasRole('ADMINISTRATEUR')")
     @Operation(summary="Joindre un document à dossier")
     public ResponseEntity<ReponseDossier> joindreFichier(
             @PathVariable("dossier_id") Long dossierId,
@@ -131,13 +135,18 @@ public class DossierController {
             @PathVariable("document_id") Long documentId
     ) {
         Resource result = dossierUseCase.loadDocumentAsResource(documentId);
+        String filename = result.getFilename() != null ? result.getFilename().toLowerCase() : "";
         MediaType contentType = MediaTypeFactory.getMediaType(result).orElse(MediaType.APPLICATION_OCTET_STREAM);
+        if (filename.endsWith(".pdf")) {
+            contentType = MediaType.APPLICATION_PDF;
+        }
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + result.getFilename() + "\"")
                 .contentType(contentType)
                 .body(result);
     }
 
     @PostMapping("/{id}/transmettre")
+    @PreAuthorize("!hasRole('ADMINISTRATEUR')")
     @Operation(summary="Transmet un dossier à un service ou agent")
     public ResponseEntity<ReponseDossier> transmettre(
         @PathVariable Long id,
@@ -231,7 +240,19 @@ public class DossierController {
 
     }
 
+    @PutMapping("/{id}")
+    @PreAuthorize("!hasRole('ADMINISTRATEUR')")
+    @Operation(summary="Modifie un dossier")
+    public ResponseEntity<ReponseDossier> modifier(
+        @PathVariable Long id,
+        @RequestBody DossierUseCase.ModifierDossierCommand command
+    ) {
+        DossierModel dossier = dossierUseCase.modifier(id, command);
+        return ResponseEntity.ok(new ReponseDossier(dossier));
+    }
+
     @PostMapping("/{idDossier}/commenter")
+    @PreAuthorize("!hasRole('ADMINISTRATEUR')")
     @Operation(summary="commenter un dossier")
     public ResponseEntity<ReponseDossier> commenter(
         @PathVariable(name="idDossier") Long idDossier,
@@ -252,6 +273,7 @@ public class DossierController {
     }
     
     @PostMapping("{idDossier}/repondre") 
+    @PreAuthorize("!hasRole('ADMINISTRATEUR')")
     @Operation(summary="repondre à un dossier")
     public ResponseEntity<ReponseDossier> repondre(
         @PathVariable(name="idDossier") Long idDossier,

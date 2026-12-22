@@ -2,9 +2,11 @@ package com.mich.ged.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -24,12 +26,26 @@ public class JwtUtils {
     }
 
     public String generateToken(UserDetails user) {
-        return Jwts.builder()
+        return generateToken(user, null);
+    }
+
+    public String generateToken(UserDetails user, Long idUtilisateur) {
+        List<String> authorities = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
+
+        var builder = Jwts.builder()
                 .subject(user.getUsername())
+                .claim("authorities", authorities)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME_MS))
-                .signWith(getSigningKey())
-                .compact();
+                .signWith(getSigningKey());
+
+        if (idUtilisateur != null) {
+            builder.claim("uid", idUtilisateur);
+        }
+
+        return builder.compact();
     }
 
     public String extractUsername(String token) {

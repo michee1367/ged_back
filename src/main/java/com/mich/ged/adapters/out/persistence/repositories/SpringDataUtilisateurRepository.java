@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mich.ged.adapters.out.persistence.entities.UtilisateurEntity;
+import com.mich.ged.domain.models.TypeRole;
 
 @Repository
 public interface SpringDataUtilisateurRepository extends JpaRepository<UtilisateurEntity, Long> {
@@ -36,5 +37,16 @@ public interface SpringDataUtilisateurRepository extends JpaRepository<Utilisate
             Order By u.nom
             """)
     List<UtilisateurProjectionIdNom> findTousActifsIdEtNom();
+
+    @Query("""
+            Select u.idUtilisateur as idUtilisateur,
+                   u.nom as nom,
+                   u.postNom as postNom,
+                   u.prenom as prenom
+            From UtilisateurEntity u Join u.roles r
+            Where u.actif = true And r = :role
+            Order By u.nom
+            """)
+    List<UtilisateurProjectionIdNom> findActifsParRole(@Param("role") TypeRole role);
 
 }

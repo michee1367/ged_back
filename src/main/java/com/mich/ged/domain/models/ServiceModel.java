@@ -6,6 +6,8 @@ package com.mich.ged.domain.models;
 public record ServiceModel(
     Long idService,
     String nom,
-    String code
+    String code,
+    TypeService typeService,
+    Long idParent
 ) {
 }

@@ -4,6 +4,9 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,6 +49,7 @@ public class UtilisateurController {
     //@SecurityRequirement(name="jwt")
     //@Parameter(name="Authorization", in = ParameterIn.HEADER, required=true)
     @GetMapping()
+    @PreAuthorize("hasAuthority('PERM_UTILISATEUR_LIRE')")
     public ResponseEntity<PagedResult<UtilisateurModel>> donnerListeUtilisateurs(
         @RequestParam(name="page", defaultValue="1") int page,
         @RequestParam(name="per_page", defaultValue="10") int perPage
@@ -57,6 +61,7 @@ public class UtilisateurController {
 
     @Operation(summary="fourni l'annuaire des utilisateurs (id + nom complet)")
     @GetMapping("/annuaire")
+    @PreAuthorize("hasAuthority('PERM_UTILISATEUR_LIRE')")
     public ResponseEntity<List<UtilisateurBrefDto>> donnerAnnuaire() {
         List<UtilisateurBrefModel> result = gererUtilisateursUseCase.listerAnnuaire();
 
@@ -67,9 +72,38 @@ public class UtilisateurController {
         );
     }
 
+    @Operation(summary="fourni les comptes visiteurs actifs")
+    @GetMapping("/visiteurs")
+    @PreAuthorize("hasAuthority('PERM_UTILISATEUR_LIRE')")
+    public ResponseEntity<List<UtilisateurBrefDto>> donnerVisiteurs() {
+        List<UtilisateurBrefModel> result = gererUtilisateursUseCase.listerVisiteursActifs();
+
+        return ResponseEntity.ok(
+                result.stream()
+                        .map(model -> new UtilisateurBrefDto(model.idUtilisateur(), model.nomComplet()))
+                        .toList()
+        );
+    }
+
+    @Operation(summary="profil de l'utilisateur connecte")
+    @GetMapping("/me")
+    public ResponseEntity<UtilisateurModel> me(@AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(gererUtilisateursUseCase.monProfil(principal.getUsername()));
+    }
+
+    @Operation(summary="modifie le profil de l'utilisateur connecte")
+    @PutMapping("/me")
+    public ResponseEntity<UtilisateurModel> modifierMonProfil(
+        @AuthenticationPrincipal UserDetails principal,
+        @RequestBody GererUtilisateursUseCase.ModifierProfilCommand command
+    ) {
+        return ResponseEntity.ok(gererUtilisateursUseCase.modifierMonProfil(principal.getUsername(), command));
+    }
+
     @Operation(summary="enregistre les utilisateurs")
     @Parameter(name="Authorization", in = ParameterIn.HEADER, required=true)
     @PostMapping()
+    @PreAuthorize("hasAuthority('PERM_UTILISATEUR_GERER')")
     public ResponseEntity<UtilisateurModel> enregistrer(
         @RequestBody CreerUtilisateurCommand command  
     ) {
@@ -83,6 +117,7 @@ public class UtilisateurController {
     @Operation(summary="modifie les données d'un utilisateur")
     @Parameter(name="Authorization", in = ParameterIn.HEADER, required=true)
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('PERM_UTILISATEUR_GERER')")
     public ResponseEntity<UtilisateurModel> modifier(
         @PathVariable(name="id") Long idUtilisateur,
         @RequestBody ModifierUtilisateurCommand command  
@@ -95,6 +130,7 @@ public class UtilisateurController {
     @Operation(summary="active/désactive un utilisateur")
     @Parameter(name="Authorization", in = ParameterIn.HEADER, required=true)
     @PatchMapping("/{id}/statut")
+    @PreAuthorize("hasAuthority('PERM_UTILISATEUR_GERER')")
     public ResponseEntity<UtilisateurModel> modifierStatut(
         @PathVariable(name="id") Long idUtilisateur,
         @RequestBody ModifierStatutDto data

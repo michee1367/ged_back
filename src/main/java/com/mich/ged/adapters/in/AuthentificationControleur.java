@@ -4,6 +4,9 @@ import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -40,15 +43,6 @@ public class AuthentificationControleur {
         @RequestBody CreerUtilisateurCommand command
     ) {
 
-        System.out.println("#########################");
-        System.out.println(command.roles());
-        System.out.println(command.nom());
-        System.out.println(command.email());
-        System.out.println(command.motDePasse());
-        System.out.println(command.postNom());
-        System.out.println(command.idService());
-        System.out.println("##########################");
-
         CreerUtilisateurCommand newCommand = new CreerUtilisateurCommand(
             command.idUtilisateur(),
             command.nom(),
@@ -58,7 +52,8 @@ public class AuthentificationControleur {
             command.email(),
             command.motDePasse(),
             Set.of(TypeRole.VISIT),
-            command.idService()
+            command.idService(),
+            false
         );
         
         UtilisateurModel result = gererUtilisateursUseCase.creerUtilisateur(newCommand);
@@ -75,7 +70,15 @@ public class AuthentificationControleur {
         return ResponseEntity.ok(result);
     }
 
-    
-
-    
+    @Operation(summary="profil de l'utilisateur connecte")
+    @GetMapping("/me")
+    public ResponseEntity<UtilisateurModel> profil(
+        @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        UtilisateurModel utilisateur = authentificationUseCase.profil(userDetails.getUsername());
+        return ResponseEntity.ok(utilisateur);
+    }
 }

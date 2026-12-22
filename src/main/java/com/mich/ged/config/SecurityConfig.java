@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -22,6 +23,7 @@ import com.mich.ged.security.JwtAuthenticationFilter;
 import com.mich.ged.security.NonVisiteurAuthorizationManager;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
@@ -44,6 +46,8 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Profil courant : authentifie mais accessible aussi aux VISIT
+                .requestMatchers("/api/v1/auth/me", "/auth/me").authenticated()
                 .requestMatchers(
                     "/api/v1/auth/**", 
                     "/auth/**", 
@@ -61,7 +65,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, SERVICES).hasRole("ADMINISTRATEUR")
                 .requestMatchers(HttpMethod.PUT, SERVICES).hasRole("ADMINISTRATEUR")
                 .requestMatchers(HttpMethod.DELETE, SERVICES).hasRole("ADMINISTRATEUR")
-                // 4. Tout le reste : authentifie et non-VISIT
+                // 4. Courriers : authentifie (VISIT inclus, avec perimetre restreint via @PreAuthorize/services)
+                //    Notifications : reservees aux non-VISIT
+                .requestMatchers("/courriers/**", "/api/v1/courriers/**").authenticated()
+                .requestMatchers("/documents/**", "/api/v1/documents/**").authenticated()
+                .requestMatchers("/notifications/**", "/api/v1/notifications/**").access(nonVisiteurAuthorizationManager)
+                // 5. Tout le reste : authentifie et non-VISIT
                 .anyRequest().access(nonVisiteurAuthorizationManager)
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

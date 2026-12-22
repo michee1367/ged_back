@@ -6,42 +6,48 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import com.mich.ged.domain.interfaces.in.AuthentificationUseCase;
+import com.mich.ged.domain.interfaces.out.UtilisateurRepositoryPort;
+import com.mich.ged.domain.models.UtilisateurModel;
 import com.mich.ged.security.JwtUtils;
+
+import jakarta.persistence.EntityNotFoundException;
 
 @Service
 public class AuthentificationService implements AuthentificationUseCase {
-    private AuthenticationManager authenticationManager;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtils jwtUtils;
+    private final UtilisateurRepositoryPort utilisateurRepo;
 
-    private JwtUtils jwtUtils;
-    // Injection par constructeur (recommandé)
     public AuthentificationService(
-        AuthenticationManager authenticationManager, JwtUtils jwtUtils) {
+        AuthenticationManager authenticationManager,
+        JwtUtils jwtUtils,
+        UtilisateurRepositoryPort utilisateurRepo
+    ) {
         this.authenticationManager = authenticationManager;
         this.jwtUtils = jwtUtils;
+        this.utilisateurRepo = utilisateurRepo;
     }
 
     @Override
     public ConnexionReponse seConnecter(ConnexionCommand command) {
-        System.out.println("#####################");
-        System.out.println(command.username());
-        System.out.println(command.password());
-        System.out.println("#####################");
-        
         var authentication = authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(command.username(), command.password())
         );
-        // 2. Récupérer l'utilisateur authentifié
+
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
-        // 3. Générer le Token JWT en lui passant l'utilisateur (avec ses rôles)
-        String token = jwtUtils.generateToken(userDetails);
+        Long idUtilisateur = utilisateurRepo.findByUsername(userDetails.getUsername())
+                .map(UtilisateurModel::idUtilisateur)
+                .orElse(null);
 
-        // 4. Retourner le DTO de réponse métier
+        String token = jwtUtils.generateToken(userDetails, idUtilisateur);
+
         return new ConnexionReponse(token, "Bearer");
-
-        //String token = jwtUtils;
-
-        //throw new UnsupportedOperationException("Not supported yet.");
     }
-    
+
+    @Override
+    public UtilisateurModel profil(String username) {
+        return utilisateurRepo.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("Utilisateur n'existe pas"));
+    }
 }
